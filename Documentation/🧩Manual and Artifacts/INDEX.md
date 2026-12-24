@@ -8,5 +8,6 @@ How to use it and how it is built.
 | Page | What |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture — AUDIO.Sampler |
+| [INTERFACES.md](INTERFACES.md) | APK.softapp.AUDIO.Sampler — interfaces and deployment |
 | [SMOKE.md](SMOKE.md) | Smoke test — AUDIO.Sampler |
 <!-- /wiki:index -->
