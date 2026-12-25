@@ -29,8 +29,8 @@ dependency order**. `build.mjs`:
 
 | Bundle | List | Files | Who loads it |
 |---|---|---:|---|
-| `dist/app.js` | `sources.json` | 108 | `index.html` (this app); the OS **midi** sound page |
-| `dist/fx.js` | `sources.fx.json` | 22 | the OS **host** and **mixer** sound pages — engines only |
+| `dist/app.js` | `sources.json` | 115 | `index.html` (this app); the OS **midi** sound page |
+| `dist/fx.js` | `sources.fx.json` | 24 | the OS **host** and **mixer** sound pages — engines only |
 | `dist/gui.js` | `sources.gui.json` | 18 | the OS **mixer** sound page, on top of `fx.js` — faceplates only |
 
    and writes `dist/precache.json` (untracked). `--check [app|gui|fx]` only compares stamps.
@@ -45,7 +45,7 @@ them. `exports.json` is that API, written down:
 * per bundle, the `globals` it must define when loaded **alone** (`app` also `includes` fx's and
   gui's), and for `fx` the plugin ids it must register (`comp drive gate eq reverb delay chorus
   drumsynth buss`, the list `OS/Mixer/dsp/sampler-package.js` checks);
-* `version` — package.json's semver. Removing/renaming a name is a major bump, adding one minor.
+* `version` — the bundle API semver (`1.2.0`), separate from the package.json release version. Removing/renaming a name is a major bump, adding one minor.
   Each bundle announces it as `window.OA_FX_API` / `OA_GUI_API` / `OA_APP_API` (written by
   `build.mjs`; `exports.json` is part of every bundle's stamp, so a bump without a rebuild is a
   stale bundle). A consumer pins on the major;
@@ -133,8 +133,7 @@ On top of it the estimator keeps its own refusals: 55–1000 Hz, a clarity floor
 
 ## Offline
 
-`sw.js` (`CACHE` `sampler-v4`): install precaches `dist/precache.json` if served, else the shell
-`./`, `./index.html`, `./manifest.json`, `./dist/app.js`; shell requests go network-first, everything
+`sw.js` (`CACHE` `sampler-v5`): install precaches `dist/precache.json` if served, else the shell list (page, `dist/app.js`, manifest and the vendored APK SDK files); shell requests go network-first, everything
 else cache-first, and same-origin fetches (samples) are folded into the cache as they are used.
 
 ## Other files

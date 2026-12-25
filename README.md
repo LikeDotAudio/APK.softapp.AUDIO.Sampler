@@ -23,13 +23,13 @@ An independent Git repository, registered as a submodule of APK.audio at
 |---|---|
 | `index.html` | The app page: loads APK:OS's sound agent (if beside it), React from `vendor/`, then `dist/app.js` |
 | `libControl/` | The source — `.jsx` and plain `window`-global `.js` modules, no imports: `App/` (app shell, `mqttBus.js`, `oaTopics.js` — every topic and payload shape, `oaDeepLink.js` — `index.html#/<view>` deep links, theme, mocks), `Pads/`, `Sequencer/`, `SoundBrowser/`, `SoundSynth/` (shared kit, sample rate, pad grid), `Mixer/`, `MusicChart/` (lenses, deep scan), `Effects/` (BussCompressor, Chorus, Compressor, Drive, DrumSynth, Equalizer, FxBus, Gate, PluginHost, Reverb, TapeDelay), `Ui/`, `Header/`, `Footer/` |
-| `sources.json` / `sources.gui.json` / `sources.fx.json` | The ordered source lists of the three bundles (108 / 18 / 22 files). The GUI and FX lists must stay subsequences of `sources.json` |
+| `sources.json` / `sources.gui.json` / `sources.fx.json` | The ordered source lists of the three bundles (115 / 18 / 24 files). The GUI and FX lists must stay subsequences of `sources.json` |
 | `build.mjs`, `build.sh` | The build (below) |
 | `dist/app.js`, `dist/gui.js`, `dist/fx.js` | The three bundles — **tracked**; `dist/precache.json` is generated and ignored |
 | `test/` | `node --test` suite (`*.test.mjs`), a fake React/Web Audio harness, `cases.baseline.json` (the case floor) |
 | `vendor/` | `react`, `react-dom` (production builds); versions, sources and sha256 in `vendor/VENDOR.json`. No mqtt.js: the shared bus helper carries the one copy |
 | `tokens/brand.json` | Vendored `contracts/tokens/brand.json`; every static copy of the accent is held to it by `test/contracts.test.mjs` |
-| `exports.json` | The bundle contract: the `window.*` names each bundle gives APK:OS, the plugins fx registers, the API version (= `package.json`), what the page takes from APK:OS. Held by `test/exports.test.mjs` |
+| `exports.json` | The bundle contract: the `window.*` names each bundle gives APK:OS, the plugins fx registers, the bundle API version, what the page takes from APK:OS. Held by `test/exports.test.mjs` |
 | `sw.js`, `manifest.json`, `ICON and LOGO/` | Progressive Web App: service worker, manifest, icons |
 | `SampleLibrary/` | Demo samples (`APK 404` … `APK 484` kits, two demo tracks) with `.PEAK` analyzer sidecars and `sample_cloud_manifest.json` |
 | `extract_note_root_beat_map.py` | CLI: root key / beat-marker / chunk map for one audio file, merged into its `.PEAK` sidecar |
@@ -38,7 +38,7 @@ An independent Git repository, registered as a submodule of APK.audio at
 | `Documentation/` | The wiki (principles, architecture, delivery, audits) and `📌Changelogs/Audit/Performance_Tab_UI_Mockup.html` (a static UI mockup) |
 
 ### Who else loads it
-APK:OS does not carry effects of its own. `WEB.OsApi/SRC/server.py` (`SOUND_SITE_PACKAGES`) and
+APK:OS does not carry effects of its own. `WEB.OsApi/SRC/osapi/shell_manifests.py` (`SOUND_SITE_PACKAGES`) and
 `OS/Mixer/dsp/sampler-package.js` load this repository's bundles onto the sound pages by portal path:
 the **host** page takes `dist/fx.js` (engines only), the **mixer** page takes React + `dist/fx.js` +
 `dist/gui.js` (engines and faceplates), the **midi** page takes React + `dist/app.js` (the whole
@@ -62,7 +62,7 @@ The placeholder repos `AUDIO.Mixer`, `AUDIO.Mixer.PluginHost`, `AUDIO.PROCESS.*`
 * **Check**: `npm run check` (`node build.mjs --check [app|gui|fx]`) hashes the sources against the
   committed bundles and exits 1 if any is stale. Checked 2026-10-30: all three up to date.
 * **Test**: `npm test` — `test/check_case_floor.mjs` (every `test/*.test.mjs` under `node --test`, held
-  to the case/suite/file floor in `test/cases.baseline.json`, 307 / 54 / 21) then
+  to the case/suite/file floor in `test/cases.baseline.json`, 354 / 64 / 29) then
   `test/padmeta.test.mjs`. `test/manifests.test.mjs` holds the three bundle lists to one order and the
   service worker's shell list to tracked files. `.github/workflows/test.yml` runs `npm test` and
   `npm run check` on every push and pull request.
@@ -99,7 +99,7 @@ The principles this app follows, and where the code shows them:
 * **Do not reach for what is not there.** Off a bench it does not dial a broker (mixed content, a
   console full of red, for nothing), and it does not download the 330 KB MQTT client. "Am I on a
   bench?" is answered in one place, and "which broker?" by the shared helper. — `libControl/App/mqttBus.js`
-  (`oaIsLocalOrigin`, `oaBusUrl`, `withBusLib`)
+  (`oaBusUrl`, `withBusLib`, `oaConnectBus`)
 * **State is retained; echoes are not sent.** Every publish is retained, because a tab opened later
   must show the move; an inbound value is applied without being published back, so two tabs agree
   instead of shouting. — `libControl/App/mqttBus.js` (`publishState`, `inboundTopics`)
@@ -113,23 +113,29 @@ The principles this app follows, and where the code shows them:
   placeholder repos had their copies deleted (PLAN-3324.01). — `build.mjs`, `sources.fx.json`,
   `sources.gui.json`
 * **Degrade instead of lying.** When `dist/precache.json` is not published the service worker falls
-  back to a four-entry shell and warms up as samples are played; one 404 never abandons the precache.
+  back to a short shell list and warms up as samples are played; one 404 never abandons the precache.
   — `sw.js`
 * **Never clobber a measurement.** The sidecar CLI merges into an existing analyzer `.PEAK` and touches
   nothing else. — `extract_note_root_beat_map.py`
 * **An instrument, not a document.** Text selection and the touch callout are off everywhere except
   input fields, so a press-and-hold plays a pad. — `index.html`
-* **Homage, not affiliation.** Faceplates echo classic hardware; the licence header on 100 of the
-  108 bundled sources says there is no affiliation. — the file headers, `build.sh`, `index.html`
+* **Homage, not affiliation.** Faceplates echo classic hardware; the licence header on 105 of the
+  115 bundled sources says there is no affiliation. — the file headers, `build.sh`, `index.html`
 * **Where it does not hold:** Soft Apps law 2 says the bus is the only door out and an app does not read
   another app's files. APK:OS's sound pages load this repository's `dist/*.js` by path
-  (`WEB.OsApi/SRC/server.py`, `OS/Mixer/dsp/sampler-package.js`): the engines are shared as files,
+  (`WEB.OsApi/SRC/osapi/shell_manifests.py`, `OS/Mixer/dsp/sampler-package.js`): the engines are shared as files,
   not as messages. That API is declared in `exports.json` and tested per bundle (`test/exports.test.mjs`).
 
 ---
 
 ## 📚 Documentation
 The wiki: [`Documentation/README.md`](Documentation/README.md) — principles, architecture, delivery, audits.
+
+## Manual and references
+* [User manual](Documentation/%F0%9F%A7%A9Manual%20and%20Artifacts/MANUAL.md)
+* [Contracts](Documentation/%F0%9F%A4%9DStandards%20and%20Protocols/CONTRACTS.md)
+* [Character of the code](Documentation/%F0%9F%8F%9BPhilosophy/CHARACTER.md)
+* [Development ideas](Documentation/%F0%9F%92%A1Notes%20and%20Ideas/DEVELOPMENT-IDEAS.md)
 
 <!-- wiki:smoke -->
 **Smoke test** — ✅ PASS 2/2 since 2026-10-30 12:51 EDT — [results](Documentation/%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md)

@@ -9,14 +9,10 @@ this page says which the Sampler keeps, where the code keeps it, and where it do
 1. **Works with nothing behind it.** LocalStorage (`mqtt_cache_<topic>`) is the store; a broker is
    a second writer into it, so a page that never reached one behaves the same. —
    `libControl/App/mqttBus.js` (header, `useMqttState`).
-2. **Do not reach for what is not there.** "Am I on a bench?" is answered once
-   (`window.oaIsLocalOrigin`, `mqttBus.js:87`); off a bench `oaBusUrl` (`:95`) returns `null`, so
-   no socket is opened and `vendor/mqtt.min.js` (330 KB) is never fetched (`withMqttLib`, `:207`).
-3. **State is retained; echoes are not sent.** `publishState` (`:111`) publishes retained; a value
-   that arrived from the bus is marked in `inboundTopics` (`:44`, `:192`) and not published back
-   (`:282`), so two tabs agree instead of shouting.
+2. **Do not reach for what is not there.** The shared helper decides which broker, and whether to dial. On a public origin it returns nothing, so no MQTT client is fetched (`libControl/App/mqttBus.js:301`, `libControl/App/mqttBus.js:251`).
+3. **State is retained; echoes are not sent.** `publishState` publishes retained. A value from the bus is marked in `inboundTopics` and not published back (`libControl/App/mqttBus.js:104`, `libControl/App/mqttBus.js:47`).
 4. **A red test keeps the last good bundle** (law 7, ship the gate). `build.mjs` runs
-   `test/check_case_floor.mjs` before writing anything (`runTests`, `build.mjs:128`), and that runner
+   `test/check_case_floor.mjs` before writing anything (see `build.mjs:128`), and that runner
    holds the suite to a case/suite/file floor (`floorVerdict`, `test/check_case_floor.mjs:112`;
    `test/cases.baseline.json`), so "nothing ran" cannot pass as "nothing broke".
 5. **What ships is what is committed, and a check says when it is stale.** `dist/app.js`,
@@ -28,7 +24,7 @@ this page says which the Sampler keeps, where the code keeps it, and where it do
    lists share one dependency order — `sources.gui.json` and `sources.fx.json` are subsequences of
    `sources.json`, asserted by `test/manifests.test.mjs`.
 7. **Degrade instead of lying.** `dist/precache.json` is a declared drop; `sw.js` then installs a
-   four-entry shell (`sw.js:25`), adds each entry on its own so one 404 never abandons the rest, and
+   shell list (`sw.js:28`), adds each entry on its own so one 404 never abandons the rest, and
    warms up as samples are fetched. `test/manifests.test.mjs` holds every shell entry to a tracked file.
 8. **Never clobber a measurement.** The sidecar CLI merges its map into an analyzer `.PEAK` that
    already has `metadata.analyzer_version` and touches nothing else
@@ -39,14 +35,14 @@ this page says which the Sampler keeps, where the code keeps it, and where it do
 ## Broken here
 
 * **Law 2 — the bus is the only door out.** APK:OS's sound pages load this repository's files by
-  path (`SOUND_SITE_PACKAGES` in `PODS/POD.THIN/WEB.OsApi/SRC/server.py`,
+  path (`SOUND_SITE_PACKAGES` in `PODS/POD.THIN/WEB.OsApi/SRC/osapi/shell_manifests.py`,
   `PODS/POD.THIN/OS/Mixer/dsp/sampler-package.js`): engines are shared as files, not messages.
 * **`display.json`'s `topic`** (`APK.audio/Gui/Display/Sampler`) is declared and never published.
 * **A timing test depends on the machine.** `test/chroma.test.mjs` asserts a three-minute deep scan
   finishes under 12 s; under heavy load (load average ~50–70, 2026-10-30) it took 13–34 s and the
   suite went red with no code change.
 
-Measured against the code on 2026-10-30.
+Measured against the code on 2026-12-24.
 
 ## IFC and this app
 
