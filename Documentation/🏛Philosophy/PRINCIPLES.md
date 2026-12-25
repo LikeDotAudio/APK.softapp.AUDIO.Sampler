@@ -37,7 +37,6 @@ this page says which the Sampler keeps, where the code keeps it, and where it do
 * **Law 2 — the bus is the only door out.** APK:OS's sound pages load this repository's files by
   path (`SOUND_SITE_PACKAGES` in `PODS/POD.THIN/WEB.OsApi/SRC/osapi/shell_manifests.py`,
   `PODS/POD.THIN/OS/Mixer/dsp/sampler-package.js`): engines are shared as files, not messages.
-* **`display.json`'s `topic`** (`APK.audio/Gui/Display/Sampler`) is declared and never published.
 * **A timing test depends on the machine.** `test/chroma.test.mjs` asserts a three-minute deep scan
   finishes under 12 s; under heavy load (load average ~50–70, 2026-10-30) it took 13–34 s and the
   suite went red with no code change.
